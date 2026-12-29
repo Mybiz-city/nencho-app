@@ -117,10 +117,12 @@ function adminApi(a, p) {
     }
     case 'photos_zip': {
       var cl6 = four(p.client), y6 = yearOf(p); var cd6 = clientDir(cl6, y6); if (!cd6) throw new Error('データがありません');
-      var blobs = []; var it = cd6.getFolders();
-      while (it.hasNext()) { var ef = it.next(); if (ef.getName().charAt(0) === '_') continue; var pd = subFolder(ef, 'photos', false);
-        if (pd) { var fit = pd.getFiles(); while (fit.hasNext()) { var ph = fit.next(); blobs.push(ph.getBlob().setName(ef.getName() + '/' + ph.getName())); } }
-        var sub = fileIn(ef, 'submitted.json'); if (sub) blobs.push(sub.getBlob().setName(ef.getName() + '/submitted.json')); }
+      var blobs = [], used6 = {}; var it = cd6.getFolders();
+      // ZIPの中のフォルダ名：個人コードの「*」はWindowsで使えない文字なので外す。外すと重なるときは「_」に替える。ドライブの中の名前は変えない
+      var zipDir = function (nm) { var z = nm.replace(/\*/g, ''); if (!z || used6[z]) z = nm.replace(/\*/g, '_'); used6[z] = 1; return z; };
+      while (it.hasNext()) { var ef = it.next(); if (ef.getName().charAt(0) === '_') continue; var zd = zipDir(ef.getName()), pd = subFolder(ef, 'photos', false);
+        if (pd) { var fit = pd.getFiles(); while (fit.hasNext()) { var ph = fit.next(); blobs.push(ph.getBlob().setName(zd + '/' + ph.getName())); } }
+        var sub = fileIn(ef, 'submitted.json'); if (sub) blobs.push(sub.getBlob().setName(zd + '/submitted.json')); }
       if (!blobs.length) throw new Error('写真がありません');
       var zip = Utilities.zip(blobs, 'nencho_' + cl6 + '_' + y6 + '_photos.zip');
       return { ok: true, b64: Utilities.base64Encode(zip.getBytes()), filename: zip.getName() };
